@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Water Level Monitor (Modular SDK)</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+    .gauge { font-size: 72px; color: #0077cc; margin-top: 20px; }
+    canvas { width: 90%; max-width: 600px; margin-top: 30px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module">
+
+    // Import Firebase app and database
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+    // Your Firebase config (from your post)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDSNr4gHn4hoaedAaW6qgsmrblnj9eIUBM",
+      authDomain: "watersystemesp32.firebaseapp.com",
+      databaseURL: "https://watersystemesp32-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "watersystemesp32",
+      storageBucket: "watersystemesp32.firebasestorage.app",
+      messagingSenderId: "268354564156",
+      appId: "1:268354564156:web:22665b93975439d0fc1339",
+      measurementId: "G-DT670EBGXE"
+    };
+
+    // Initialize Firebase app
+    const app = initializeApp(firebaseConfig);
+
+    // Get a reference to the Realtime Database
+    const database = getDatabase(app);
+
+    // Reference the water-level percent node
+    const waterLevelRef = ref(database, 'water-level/percent');
+
+    // DOM elements
+    const currentLevelElement = document.getElementById('currentLevel');
+
+    // Chart setup
+    const ctx = document.getElementById('levelChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Water Level (%)',
+          data: [],
+          borderColor: '#0077cc',
+          fill: false,
+          tension: 0.4
+        }]
+      },
+      options: {
+        scales: {
+          x: { title: { display: true, text: 'Time' } },
+          y: { title: { display: true, text: 'Level (%)' }, min: 0, max: 100 }
+        }
+      }
+    });
+
+    // Listen for value changes in realtime
+    onValue(waterLevelRef, (snapshot) => {
+      const percent = snapshot.val();
+
+      if (percent !== null) {
+        // Update UI
+        currentLevelElement.textContent = percent.toFixed(1) + " %";
+
+        // Add to chart
+        chart.data.labels.push(new Date().toLocaleTimeString());
+        chart.data.datasets[0].data.push(percent);
+        chart.update();
+      }
+    });
+
+  </script>
+</head>
+<body>
+
+  <h1>Water Level Monitor</h1>
+
+  <div>
+    <h2>Current Water Level</h2>
+    <div id="currentLevel" class="gauge">-- %</div>
+  </div>
+
+  <canvas id="levelChart"></canvas>
+
+</body>
+</html>
